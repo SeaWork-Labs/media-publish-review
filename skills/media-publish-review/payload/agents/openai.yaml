@@ -1,0 +1,4 @@
+interface:
+  display_name: "自媒体发布审核｜Media Publish Review"
+  short_description: "发抖音、小红书、视频号、快手、B站、微博或知乎之前，先让 AI 审一遍——告诉你能不能发、问题在哪、怎么改"
+  default_prompt: "使用 $media-publish-review 审核我要发到国内平台的内容，简洁告诉我能否直接发、问题位置和修改稿。"

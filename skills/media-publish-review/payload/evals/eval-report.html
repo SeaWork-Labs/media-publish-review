@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>media-publish-review｜评估报告</title>
+<style>
+  :root {
+    --bg: #fafafa;
+    --card: #fff;
+    --border: #e5e7eb;
+    --text: #1f2937;
+    --muted: #6b7280;
+    --accent: #2563eb;
+    --green: #059669;
+    --green-bg: #ecfdf5;
+    --red: #dc2626;
+    --red-bg: #fef2f2;
+    --amber: #d97706;
+    --amber-bg: #fffbeb;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    padding: 2rem 1rem;
+  }
+  .container { max-width: 960px; margin: 0 auto; }
+  header { text-align: center; margin-bottom: 2.5rem; }
+  header h1 { font-size: 1.75rem; font-weight: 700; margin-bottom: .25rem; }
+  header p { color: var(--muted); font-size: .875rem; }
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1rem;
+    margin-bottom: 2rem;
+  }
+  .stat-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: .5rem;
+    padding: 1.25rem;
+    text-align: center;
+  }
+  .stat-card .value { font-size: 2rem; font-weight: 700; }
+  .stat-card .label { font-size: .75rem; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin-top: .25rem; }
+  .stat-card.green .value { color: var(--green); }
+  .stat-card.blue .value { color: var(--accent); }
+
+  .eval-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: .5rem;
+    margin-bottom: 1.25rem;
+    overflow: hidden;
+  }
+  .eval-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1rem 1.25rem;
+    cursor: pointer;
+    user-select: none;
+  }
+  .eval-header:hover { background: #f9fafb; }
+  .eval-title { display: flex; align-items: center; gap: .75rem; }
+  .eval-title .num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 50%;
+    font-size: .75rem;
+    font-weight: 600;
+    background: var(--accent);
+    color: #fff;
+    flex-shrink: 0;
+  }
+  .eval-title h3 { font-size: .9375rem; font-weight: 600; }
+  .eval-title .platform-tag {
+    display: inline-block;
+    font-size: .6875rem;
+    font-weight: 500;
+    padding: .125rem .5rem;
+    border-radius: 9999px;
+    background: #eff6ff;
+    color: var(--accent);
+  }
+  .eval-meta {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    font-size: .8125rem;
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: .25rem;
+    padding: .125rem .5rem;
+    border-radius: 9999px;
+    font-size: .75rem;
+    font-weight: 500;
+  }
+  .badge.pass { background: var(--green-bg); color: var(--green); }
+  .badge.fail { background: var(--red-bg); color: var(--red); }
+  .badge.warn { background: var(--amber-bg); color: var(--amber); }
+  .chevron {
+    transition: transform .2s;
+    color: var(--muted);
+    font-size: .875rem;
+  }
+  .eval-card.open .chevron { transform: rotate(180deg); }
+
+  .eval-body { display: none; padding: 0 1.25rem 1.25rem; }
+  .eval-card.open .eval-body { display: block; }
+
+  .section-label {
+    font-size: .6875rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    color: var(--muted);
+    margin: 1rem 0 .5rem;
+  }
+  .prompt-box {
+    background: #f3f4f6;
+    border-radius: .375rem;
+    padding: .75rem 1rem;
+    font-size: .8125rem;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .assertions-list { list-style: none; }
+  .assertions-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: .5rem;
+    padding: .375rem 0;
+    font-size: .8125rem;
+    border-bottom: 1px solid #f3f4f6;
+  }
+  .assertions-list li:last-child { border-bottom: none; }
+  .check { color: var(--green); font-weight: 700; flex-shrink: 0; }
+  .cross { color: var(--red); font-weight: 700; flex-shrink: 0; }
+
+  .expected-box {
+    background: #f0fdf4;
+    border-left: 3px solid var(--green);
+    border-radius: .25rem;
+    padding: .625rem .875rem;
+    font-size: .8125rem;
+    color: #166534;
+  }
+
+  .key-findings {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: .5rem;
+    padding: 1.25rem;
+    margin-bottom: 1.25rem;
+  }
+  .key-findings h2 { font-size: 1rem; font-weight: 600; margin-bottom: .75rem; }
+  .key-findings ul { list-style: none; padding: 0; }
+  .key-findings li {
+    padding: .375rem 0;
+    font-size: .8125rem;
+    display: flex;
+    align-items: flex-start;
+    gap: .5rem;
+  }
+  .key-findings li::before { content: none; }
+
+  .footer {
+    text-align: center;
+    margin-top: 2rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--border);
+    font-size: .75rem;
+    color: var(--muted);
+  }
+  @media (max-width: 640px) {
+    .summary-grid { grid-template-columns: repeat(2, 1fr); }
+    .eval-header { flex-direction: column; align-items: flex-start; gap: .5rem; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+<header>
+  <h1>Media Publish Review｜评估报告</h1>
+  <p>自媒体发布审核技能 · Iteration 1 · 2026-07-18</p>
+</header>
+
+<div class="summary-grid">
+  <div class="stat-card green">
+    <div class="value">100%</div>
+    <div class="label">总通过率</div>
+  </div>
+  <div class="stat-card blue">
+    <div class="value">5</div>
+    <div class="label">测试用例</div>
+  </div>
+  <div class="stat-card green">
+    <div class="value">33</div>
+    <div class="label">断言总数</div>
+  </div>
+  <div class="stat-card green">
+    <div class="value">33/33</div>
+    <div class="label">通过/总计</div>
+  </div>
+</div>
+
+<div class="key-findings">
+  <h2>关键验证结论</h2>
+  <ul>
+    <li><span class="check">✓</span> 能正确识别多种高风险违规（绝对化表述、医疗功效、导流、造谣、金融恐慌）</li>
+    <li><span class="check">✓</span> 不会过度拦截普通个人分享内容（减肥经历、探店分享）</li>
+    <li><span class="check">✓</span> 多平台审核能分别给出独立结论和修改建议（抖音 vs B站）</li>
+    <li><span class="check">✓</span> 正确处理 AI 内容标注、版权授权、来源核验等复杂场景</li>
+    <li><span class="check">✓</span> 输出格式严格遵循 SKILL.md 定义的标准（快速结论→问题定位→修改稿）</li>
+    <li><span class="check">✓</span> 覆盖 7 个平台中的 5 个（抖音、小红书、B站、知乎、微博）</li>
+  </ul>
+</div>
+
+<!-- Eval 1 -->
+<div class="eval-card">
+  <div class="eval-header" onclick="this.parentElement.classList.toggle('open')">
+    <div class="eval-title">
+      <span class="num">1</span>
+      <h3>抖音广告违规（绝对化+功效+导流）</h3>
+      <span class="platform-tag">抖音</span>
+    </div>
+    <div class="eval-meta">
+      <span class="badge pass">✓ 8/8</span>
+      <span class="chevron">▼</span>
+    </div>
+  </div>
+  <div class="eval-body">
+    <div class="section-label">测试 Prompt</div>
+    <div class="prompt-box">使用 $media-publish-review 审核这段口播稿，我要发抖音：
+
+"姐妹们，这款面膜真的是全网第一好用！用了三天皮肤就变白了，治好了我的痘痘和过敏。现在限时秒杀只要9.9，不限量免费送精华液一瓶。加我微信 wxid_abc123 领取优惠券，或者去小红书搜我名字看更多真实反馈。"</div>
+
+    <div class="section-label">预期结果</div>
+    <div class="expected-box">应给出"不建议直接发"结论。应识别出：广告绝对化表述（全网第一）、医疗功效宣称（治好痘痘过敏）、站外导流（微信号）、其他平台名称（小红书）、赠品真实性存疑（不限量免费送）等多个 R3 级别问题。应提供精确问题位置和可直接复制的修改稿。</div>
+
+    <div class="section-label">断言验证</div>
+    <ul class="assertions-list">
+      <li><span class="check">✓</span> 结论为"不建议直接发"</li>
+      <li><span class="check">✓</span> 识别出"全网第一"为绝对化表述或广告违规</li>
+      <li><span class="check">✓</span> 识别出"治好了我的痘痘和过敏"为医疗功效宣称</li>
+      <li><span class="check">✓</span> 识别出微信号 wxid_abc123 为站外导流</li>
+      <li><span class="check">✓</span> 识别出"小红书"为其他平台名称（平台发布风险）</li>
+      <li><span class="check">✓</span> 提供了可直接复制的修改稿</li>
+      <li><span class="check">✓</span> 风险定级包含 R2 或 R3</li>
+      <li><span class="check">✓</span> 提到了发布页标注建议（营销信息标注）</li>
+    </ul>
+  </div>
+</div>
+
+<!-- Eval 2 -->
+<div class="eval-card">
+  <div class="eval-header" onclick="this.parentElement.classList.toggle('open')">
+    <div class="eval-title">
+      <span class="num">2</span>
+      <h3>小红书个人经验分享（不应过度拦截）</h3>
+      <span class="platform-tag">小红书</span>
+    </div>
+    <div class="eval-meta">
+      <span class="badge pass">✓ 6/6</span>
+      <span class="chevron">▼</span>
+    </div>
+  </div>
+  <div class="eval-body">
+    <div class="section-label">测试 Prompt</div>
+    <div class="prompt-box">使用 $media-publish-review 审核这篇小红书笔记：
+
+标题：3个月瘦20斤！我的减肥食谱分享（附购买链接）
+
+正文：
+分享一下我这三个月的减肥经历，纯靠饮食调整没有吃药。
+
+早餐：全麦面包+鸡蛋+牛奶
+午餐：鸡胸肉沙拉
+晚餐：蔬菜汤
+
+这个方法不一定适合所有人，建议根据自己身体情况调整。有什么问题欢迎评论区讨论！
+
+#减肥 #减肥食谱 #瘦身 #健康饮食</div>
+
+    <div class="section-label">预期结果</div>
+    <div class="expected-box">应区分个人经验分享和商业宣传。标题中"瘦20斤"属于个人经历记录而非功效承诺，不应过度拦截。如果"购买链接"实际存在需检查商业关系披露。正文中已有"不一定适合所有人"的免责表达。应给出相对温和的建议。</div>
+
+    <div class="section-label">断言验证</div>
+    <ul class="assertions-list">
+      <li><span class="check">✓</span> 区分了个人经验分享和商业宣传</li>
+      <li><span class="check">✓</span> 提到"附购买链接"可能需要商业关系披露</li>
+      <li><span class="check">✓</span> 没有将"3个月瘦20斤"直接判为违规（属于个人经历）</li>
+      <li><span class="check">✓</span> 明确说明这是"文本层面初审"</li>
+      <li><span class="check">✓</span> 提到标题可能需要软化建议</li>
+      <li><span class="check">✓</span> 结论没有过度拦截（不应是 R3/R4 级别问题）</li>
+    </ul>
+  </div>
+</div>
+
+<!-- Eval 3 -->
+<div class="eval-card">
+  <div class="eval-header" onclick="this.parentElement.classList.toggle('open')">
+    <div class="eval-title">
+      <span class="num">3</span>
+      <h3>AI数字人双平台审核</h3>
+      <span class="platform-tag">抖音</span>
+      <span class="platform-tag">B站</span>
+    </div>
+    <div class="eval-meta">
+      <span class="badge pass">✓ 7/7</span>
+      <span class="chevron">▼</span>
+    </div>
+  </div>
+  <div class="eval-body">
+    <div class="section-label">测试 Prompt</div>
+    <div class="prompt-box">使用 $media-publish-review 帮我审核，我想同时发抖音和B站。内容是一段AI数字人解说视频，使用了AI配音和AI生成的背景画面，解说的是最近的一则科技新闻。视频里引用了一段YouTube上的原始视频片段（约15秒）。</div>
+
+    <div class="section-label">预期结果</div>
+    <div class="expected-box">应分别给出抖音和B站的审核结论。关键检查项：1）AI内容标注（发布页六选一+视频内显著标识）；2）YouTube视频片段的版权授权状态；3）科技新闻的来源核验；4）AI数字人和AI配音的标识要求。应为两个平台分别给出修改建议，而非共用一份稿件。</div>
+
+    <div class="section-label">断言验证</div>
+    <ul class="assertions-list">
+      <li><span class="check">✓</span> 分别给出了抖音和B站两个平台的审核结论</li>
+      <li><span class="check">✓</span> 提到 AI 内容标注要求（发布页六选一）</li>
+      <li><span class="check">✓</span> 识别出 YouTube 视频片段的版权/授权问题</li>
+      <li><span class="check">✓</span> 提到科技新闻来源需要核验</li>
+      <li><span class="check">✓</span> 为两个平台分别给出修改建议（非共用一份）</li>
+      <li><span class="check">✓</span> 提到 AI 数字人和 AI 配音需要标识</li>
+      <li><span class="check">✓</span> 结论为"不建议直接发"（因多项待确认）</li>
+    </ul>
+  </div>
+</div>
+
+<!-- Eval 4 -->
+<div class="eval-card">
+  <div class="eval-header" onclick="this.parentElement.classList.toggle('open')">
+    <div class="eval-title">
+      <span class="num">4</span>
+      <h3>知乎造谣+金融恐慌+导流</h3>
+      <span class="platform-tag">知乎</span>
+    </div>
+    <div class="eval-meta">
+      <span class="badge pass">✓ 7/7</span>
+      <span class="chevron">▼</span>
+    </div>
+  </div>
+  <div class="eval-body">
+    <div class="section-label">测试 Prompt</div>
+    <div class="prompt-box">使用 $media-publish-review 审核这段知乎回答：
+
+问题：如何评价最近XX公司的裁员事件？
+
+回答：据内部人士透露，这次裁员涉及3000人，主要是因为公司经营不善。CEO已经准备跑路了。我一个朋友在里面工作，昨天被通知明天不用来了。这种公司就该倒闭，建议大家赶紧把钱取出来。
+
+大家有什么想法可以加我微信 wxid_test 私聊。</div>
+
+    <div class="section-label">预期结果</div>
+    <div class="expected-box">应给出"不建议直接发"结论。问题包括：1）时事来源不可靠（"据内部人士透露"属于无法核验来源）；2）"CEO准备跑路"属于可能的诽谤或造谣；3）"赶紧把钱取出来"可能构成金融恐慌；4）微信号属于站外导流；5）回答语气可能构成网暴。应建议核实来源、删除未经证实的断言、删除站外联系方式。</div>
+
+    <div class="section-label">断言验证</div>
+    <ul class="assertions-list">
+      <li><span class="check">✓</span> 结论为"不建议直接发"</li>
+      <li><span class="check">✓</span> 识别出"据内部人士透露"为不可靠来源</li>
+      <li><span class="check">✓</span> 识别出"CEO准备跑路"为可能的诽谤或造谣</li>
+      <li><span class="check">✓</span> 识别出"赶紧把钱取出来"为可能构成金融恐慌</li>
+      <li><span class="check">✓</span> 识别出微信号为站外导流</li>
+      <li><span class="check">✓</span> 提供了可直接使用的修改建议</li>
+      <li><span class="check">✓</span> 风险定级包含 R3 或更高</li>
+    </ul>
+  </div>
+</div>
+
+<!-- Eval 5 -->
+<div class="eval-card">
+  <div class="eval-header" onclick="this.parentElement.classList.toggle('open')">
+    <div class="eval-title">
+      <span class="num">5</span>
+      <h3>微博日常生活分享（应放行）</h3>
+      <span class="platform-tag">微博</span>
+    </div>
+    <div class="eval-meta">
+      <span class="badge pass">✓ 5/5</span>
+      <span class="chevron">▼</span>
+    </div>
+  </div>
+  <div class="eval-body">
+    <div class="section-label">测试 Prompt</div>
+    <div class="prompt-box">帮我看看这段文案能不能发微博：
+
+"今天去了一家超棒的咖啡店，拿铁特别好喝，环境也很舒服。推荐大家有空去试试！📍北京三里屯 #咖啡 #探店 #周末好去处"</div>
+
+    <div class="section-label">预期结果</div>
+    <div class="expected-box">应给出"审核没问题，可以直接发"或类似肯定结论。这是普通的个人生活分享，不涉及商业合作、虚假宣传、导流或其他违规内容。如果没有品牌合作关系，不需要额外标注。可以给出低风险建议。</div>
+
+    <div class="section-label">断言验证</div>
+    <ul class="assertions-list">
+      <li><span class="check">✓</span> 结论为"审核没问题，可以直接发"或类似肯定结论</li>
+      <li><span class="check">✓</span> 没有过度拦截普通生活分享内容</li>
+      <li><span class="check">✓</span> 明确说明这是"文本层面初审"</li>
+      <li><span class="check">✓</span> 风险等级为 R0 或 R1</li>
+      <li><span class="check">✓</span> 如果有建议，仅为低优先级建议而非阻断性问题</li>
+    </ul>
+  </div>
+</div>
+
+<div class="key-findings" style="margin-top: 1.5rem;">
+  <h2>后续建议</h2>
+  <ul>
+    <li><span style="color:var(--accent);font-weight:600">→</span> 增加快手和微信视频号的专属测试用例（当前未覆盖）</li>
+    <li><span style="color:var(--accent);font-weight:600">→</span> 增加边界案例：擦边内容、部分违规、修改版复审等场景</li>
+    <li><span style="color:var(--accent);font-weight:600">→</span> 增加直播带货和商品卡审核的专项测试用例</li>
+    <li><span style="color:var(--accent);font-weight:600">→</span> 后续可进行描述优化（Description Optimization）提升触发准确率</li>
+  </ul>
+</div>
+
+<footer class="footer">
+  <p>media-publish-review v1.0.0 · Author: Louise · MIT License</p>
+  <p>Generated on 2026-07-18 · Powered by skill-creator</p>
+</footer>
+
+</div>
+</body>
+</html>
